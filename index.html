@@ -245,6 +245,9 @@
   .sheet-body { overflow: auto; padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
   .sheet-foot { display: flex; gap: 10px; padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
   .preview { width: 100%; display: block; border-radius: 10px; border: 1px solid var(--line); }
+  .steps { background: var(--green-soft); color: var(--green-ink); border-radius: 12px; padding: 10px 14px; font-size: 14px; line-height: 1.6; }
+  .steps p { margin: 0 0 2px; font-weight: 600; }
+  .steps ol { margin: 0; padding-left: 20px; }
   .hint { margin: 0; font-size: 13px; color: var(--muted); text-align: center; }
   .hint.left { text-align: left; }
   @media (min-width: 640px) {
@@ -323,12 +326,18 @@
   <div class="sheet">
     <div class="sheet-head"><h3 id="imgTitle">打卡图片</h3><button class="x" type="button" data-close aria-label="关闭">×</button></div>
     <div class="sheet-body">
-      <p class="hint">手机上长按图片，可保存到相册或直接转发到班级群</p>
+      <div class="steps">
+        <p>发到微信群，最稳的办法：</p>
+        <ol>
+          <li><b>长按</b>下面的图片，选「存储到照片」或「保存图片」</li>
+          <li>打开微信群，点 <b>＋ → 相册</b>，选这张图发送</li>
+        </ol>
+      </div>
       <img class="preview" id="preview" alt="打卡图片预览">
     </div>
     <div class="sheet-foot">
-      <button class="btn" id="shareBtn" type="button" hidden>分享</button>
-      <a class="btn primary" id="dlBtn" download="劳动打卡.jpg">保存图片</a>
+      <button class="btn" id="shareBtn" type="button" hidden>存相册 / 发微信</button>
+      <a class="btn primary" id="dlBtn" download="劳动打卡.jpg">下载图片</a>
     </div>
   </div>
 </div>
@@ -1190,8 +1199,9 @@
     }
     const measure = document.createElement('canvas').getContext('2d');
     const H = paint(measure, imgs, false);
-    // 控制总像素，避免手机浏览器画布超限
-    const scale = Math.min(2, Math.sqrt(14e6 / (IMG_W * H)));
+    // 输出宽 1080（微信常用宽度），总像素不超过 600 万：
+    // 太大的图从系统分享发到微信时，微信容易内存不够发不出去
+    const scale = Math.min(1080 / IMG_W, Math.sqrt(6e6 / (IMG_W * H)));
     const cv = document.createElement('canvas');
     cv.width = Math.round(IMG_W * scale);
     cv.height = Math.round(H * scale);
@@ -1208,18 +1218,18 @@
     btn.textContent = '生成中…';
     try {
       const cv = await makeImage();
-      const url = cv.toDataURL('image/jpeg', 0.9);
+      const url = cv.toDataURL('image/jpeg', 0.85);
       const fname = `${state.grade}劳动打卡${state.name ? '-' + state.name : ''}.jpg`;
       $('#preview').src = url;
       $('#dlBtn').href = url;
       $('#dlBtn').download = fname;
-      $('#shareBtn').hidden = true;
+      setShareable(false);
       lastFile = null;
       cv.toBlob(b => {
         if (!b || typeof File === 'undefined') return;
         const f = new File([b], fname, { type: 'image/jpeg' });
-        if (navigator.canShare && navigator.canShare({ files: [f] })) { lastFile = f; $('#shareBtn').hidden = false; }
-      }, 'image/jpeg', 0.9);
+        if (navigator.canShare && navigator.canShare({ files: [f] })) { lastFile = f; setShareable(true); }
+      }, 'image/jpeg', 0.85);
       openModal('imgModal');
       if (!state.name) toast('还没填孩子姓名，可以补上再生成');
     } catch (e) {
@@ -1229,9 +1239,16 @@
       btn.textContent = '生成打卡图片';
     }
   });
+  // 能调系统分享（手机 Safari / Chrome）时，「存相册 / 发微信」做主按钮，下载放次要
+  function setShareable(on) {
+    $('#shareBtn').hidden = !on;
+    $('#shareBtn').classList.toggle('primary', on);
+    $('#dlBtn').classList.toggle('primary', !on);
+  }
   $('#shareBtn').addEventListener('click', async () => {
     if (!lastFile) return;
-    try { await navigator.share({ files: [lastFile], title: '劳动打卡' }); } catch (e) { /* 用户取消 */ }
+    // 只传图片，不带标题文字：图文混在一起时微信接收容易失败
+    try { await navigator.share({ files: [lastFile] }); } catch (e) { /* 用户取消 */ }
   });
 
   render();
