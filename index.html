@@ -1,0 +1,1242 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#F6F2E9">
+<title>劳动打卡</title>
+<style>
+  :root {
+    --bg: #F6F2E9;
+    --card: #FFFFFF;
+    --sunk: #F1ECE1;
+    --ink: #25231F;
+    --muted: #78726A;
+    --line: #E6DFD1;
+    --line-strong: #CFC6B5;
+    --green: #2E8B57;
+    --green-ink: #24704A;
+    --green-soft: #E2F1E7;
+    --green-line: #9CCDB0;
+    --amber: #D27A2C;
+    --amber-soft: #FBEBDC;
+    --gold: #F2B31B;
+    --star-off: #DDD6C9;
+    --bar-bg: rgba(246, 242, 233, .9);
+    --shadow: 0 1px 2px rgba(60, 50, 30, .05), 0 6px 18px rgba(60, 50, 30, .06);
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #161714;
+      --card: #202220;
+      --sunk: #191A18;
+      --ink: #ECE9E1;
+      --muted: #A29D93;
+      --line: #33352F;
+      --line-strong: #4A4D45;
+      --green: #3FA56B;
+      --green-ink: #86D6A8;
+      --green-soft: #1F3328;
+      --green-line: #2F6B49;
+      --amber: #E08B3D;
+      --amber-soft: #3A2A1B;
+      --gold: #F5BE30;
+      --star-off: #45473F;
+      --bar-bg: rgba(22, 23, 20, .9);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .3);
+      color-scheme: dark;
+    }
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  }
+  button { font: inherit; color: inherit; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 20px 16px calc(110px + env(safe-area-inset-bottom)); }
+
+  /* ---------- 头部 ---------- */
+  .hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .eyebrow { margin: 0; color: var(--green); font-size: 13px; font-weight: 600; letter-spacing: .12em; }
+  h1 { margin: 2px 0 0; font-size: 26px; line-height: 1.25; letter-spacing: .02em; }
+  h1 span { color: var(--green); }
+  .ghost {
+    flex: none; border: 1px solid var(--line); background: var(--card); border-radius: 99px;
+    padding: 6px 14px; font-size: 14px; color: var(--muted); cursor: pointer; margin-top: 4px;
+  }
+  .ghost:active { background: var(--sunk); }
+  .profile { display: flex; align-items: center; gap: 16px; margin-top: 16px; }
+  .avatar {
+    position: relative; flex: none; width: 76px; height: 76px; padding: 0; border: 0; border-radius: 50%;
+    background: none; cursor: pointer; box-shadow: 0 0 0 3px var(--card), 0 0 0 4px var(--line);
+  }
+  .avatar .face {
+    width: 100%; height: 100%; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
+    background: var(--green-soft); color: var(--green-ink);
+  }
+  .avatar .face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .avatar .emoji { font-size: 44px; line-height: 1; }
+  .avatar .initials { font-size: 23px; font-weight: 700; letter-spacing: .02em; }
+  .avatar .face svg { width: 42px; height: 42px; opacity: .55; }
+  .avatar .badge {
+    position: absolute; right: -3px; bottom: -3px; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--green); color: #fff; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--bg);
+  }
+  .avatar .badge svg { width: 15px; height: 15px; }
+  .avatar:active .face { filter: brightness(.95); }
+  .group { flex: 1; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; transition: border-color .15s; }
+  .group:focus-within { border-color: var(--green); }
+  .group label { display: flex; align-items: center; gap: 10px; padding: 0 12px; min-height: 44px; }
+  .group label + label { border-top: 1px solid var(--line); }
+  .group label span { flex: none; font-size: 13px; color: var(--muted); }
+  .group input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font: inherit; font-size: 16px; color: var(--ink); padding: 10px 0; }
+
+  .kids { display: flex; gap: 8px; margin-top: 12px; padding: 2px; overflow-x: auto; scrollbar-width: none; }
+  .kids::-webkit-scrollbar { display: none; }
+  .kid {
+    flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 3px 12px 3px 3px;
+    border: 1px solid var(--line); border-radius: 99px; background: var(--card); color: var(--ink); font-size: 14px; cursor: pointer;
+  }
+  .kid[aria-pressed="true"] { border-color: var(--green); background: var(--green-soft); color: var(--green-ink); font-weight: 600; }
+  .kid.add { padding: 3px 12px; border-style: dashed; background: transparent; color: var(--muted); }
+  .mini {
+    width: 26px; height: 26px; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
+    font-style: normal; font-size: 14px; font-weight: 700; background: var(--green-soft); color: var(--green-ink);
+  }
+  .mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  .av-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .av-opt {
+    aspect-ratio: 1; width: 100%; padding: 0; border: 2px solid transparent; border-radius: 50%;
+    font-size: 34px; line-height: 1; cursor: pointer; display: grid; place-items: center;
+  }
+  .av-opt[aria-pressed="true"] { border-color: var(--green); box-shadow: 0 0 0 3px var(--green-soft); }
+  .av-photo { position: relative; flex: none; gap: 8px; }
+  .av-photo svg { width: 20px; height: 20px; }
+  .av-photo input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); min-width: 0; }
+  .field input, .field textarea, .comment {
+    font: inherit; font-size: 16px; color: var(--ink); background: var(--card);
+    border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; outline: none; width: 100%;
+    transition: border-color .15s;
+  }
+  .field input:focus, .field textarea:focus, .comment:focus { border-color: var(--green); }
+  .field textarea { resize: vertical; line-height: 1.6; min-height: 220px; }
+  .progress { margin-top: 16px; display: flex; align-items: center; gap: 12px; }
+  .bar { flex: 1; height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--green); border-radius: inherit; transition: width .35s ease, background .35s; }
+  .all-done .bar i { background: var(--gold); }
+  .progress-text { font-size: 14px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .progress-text b { color: var(--ink); font-weight: 700; }
+  .progress-text .g { color: var(--gold); }
+  .all-done .progress-text { color: var(--green-ink); font-weight: 600; }
+
+  /* ---------- 任务卡片 ---------- */
+  .tasks { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; }
+  .task {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 14px 14px 14px; box-shadow: var(--shadow); transition: border-color .2s;
+  }
+  .task.is-done { border-color: var(--green-line); }
+  .task-head { display: flex; gap: 12px; align-items: flex-start; }
+  .num {
+    flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--green-soft); color: var(--green-ink); font-weight: 700; font-size: 15px; margin-top: 1px;
+    transition: background .2s, color .2s;
+  }
+  .task.is-done .num { background: var(--green); color: #fff; }
+  .task.is-try .num { background: var(--amber-soft); color: var(--amber); }
+  .task h2 { margin: 0; font-size: 17px; line-height: 1.45; }
+  .req { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
+
+  .rows { margin-top: 12px; padding-left: 40px; display: flex; flex-direction: column; gap: 10px; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .row.top { align-items: flex-start; }
+  .row .label { width: 62px; flex: none; font-size: 13px; color: var(--muted); }
+  .row.top .label { padding-top: 5px; }
+  .grow { flex: 1; min-width: 0; }
+
+  .seg { display: inline-flex; gap: 3px; padding: 3px; background: var(--sunk); border: 1px solid var(--line); border-radius: 11px; }
+  .seg button {
+    border: 0; background: transparent; color: var(--muted); font-size: 15px; padding: 5px 14px;
+    min-height: 34px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+    transition: background .15s, color .15s;
+  }
+  .seg .i { width: 15px; height: 15px; }
+  .seg button[aria-pressed="true"][data-v="done"] { background: var(--green); color: #fff; }
+  .seg button[aria-pressed="true"][data-v="try"] { background: var(--amber); color: #fff; }
+
+  .stars { display: flex; gap: 2px; margin-left: -4px; }
+  .star {
+    border: 0; background: none; padding: 3px 4px; cursor: pointer; color: var(--star-off);
+    display: grid; place-items: center; transition: color .15s;
+  }
+  .star svg { width: 30px; height: 30px; display: block; }
+  .star.on { color: var(--gold); }
+  .star.pop svg { animation: pop .32s ease; }
+  @keyframes pop { 40% { transform: scale(1.3) rotate(-8deg); } 100% { transform: scale(1); } }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    border: 1px solid var(--line); background: var(--sunk); color: var(--ink); font-size: 13px;
+    padding: 4px 11px; border-radius: 99px; cursor: pointer; transition: background .15s, border-color .15s, color .15s;
+  }
+  .chip[aria-pressed="true"] { border-color: var(--green); background: var(--green-soft); color: var(--green-ink); font-weight: 600; }
+  .comment { margin-top: 8px; padding: 7px 11px; }
+
+  .ph-list { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ph { position: relative; width: 72px; height: 72px; border-radius: 10px; overflow: hidden; background: var(--sunk); }
+  .ph img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: zoom-in; }
+  .ph-del {
+    position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%;
+    background: rgba(0, 0, 0, .55); color: #fff; font-size: 15px; line-height: 22px; cursor: pointer;
+  }
+  .add-ph {
+    position: relative; width: 72px; height: 72px; border-radius: 10px; border: 1.5px dashed var(--line-strong);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    color: var(--muted); font-size: 11.5px; cursor: pointer; text-align: center; line-height: 1.25;
+  }
+  .add-ph:active { background: var(--sunk); }
+  .add-ph svg { width: 24px; height: 24px; }
+  .add-ph input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+  .tail { text-align: center; margin-top: 20px; }
+  .link { border: 0; background: none; color: var(--muted); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 8px; }
+
+  /* ---------- 底部操作栏 ---------- */
+  .actions {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    background: var(--bar-bg); border-top: 1px solid var(--line);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  }
+  .actions-inner { max-width: 528px; margin: 0 auto; display: flex; gap: 10px; }
+  .btn {
+    flex: 1; display: inline-flex; align-items: center; justify-content: center; text-decoration: none;
+    font-size: 16px; font-weight: 600; border-radius: 12px; padding: 12px; min-height: 48px;
+    border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer;
+  }
+  .btn.primary { background: var(--green); border-color: var(--green); color: #fff; flex: 1.4; }
+  .btn:active { filter: brightness(.95); }
+  .btn[disabled] { opacity: .6; pointer-events: none; }
+
+  /* ---------- 弹层 ---------- */
+  .modal {
+    position: fixed; inset: 0; z-index: 50; background: rgba(20, 18, 14, .55);
+    display: none; align-items: flex-end; justify-content: center;
+  }
+  .modal.open { display: flex; }
+  .sheet {
+    width: 100%; max-width: 560px; max-height: 92vh; background: var(--card);
+    border-radius: 18px 18px 0 0; display: flex; flex-direction: column; overflow: hidden;
+    animation: up .22s ease;
+  }
+  @keyframes up { from { transform: translateY(24px); opacity: .4; } }
+  .sheet-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 12px 12px 18px; border-bottom: 1px solid var(--line); }
+  .sheet-head h3 { margin: 0; font-size: 17px; }
+  .x { border: 0; background: none; font-size: 26px; line-height: 1; width: 40px; height: 40px; color: var(--muted); cursor: pointer; }
+  .sheet-body { overflow: auto; padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+  .sheet-foot { display: flex; gap: 10px; padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+  .preview { width: 100%; display: block; border-radius: 10px; border: 1px solid var(--line); }
+  .hint { margin: 0; font-size: 13px; color: var(--muted); text-align: center; }
+  .hint.left { text-align: left; }
+  @media (min-width: 640px) {
+    .modal { align-items: center; }
+    .sheet { border-radius: 18px; max-height: 88vh; }
+  }
+
+  .viewer {
+    position: fixed; inset: 0; z-index: 70; background: rgba(0, 0, 0, .88);
+    display: none; align-items: center; justify-content: center; padding: 16px; cursor: zoom-out;
+  }
+  .viewer.open { display: flex; }
+  .viewer img { max-width: 100%; max-height: 100%; border-radius: 8px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 80;
+    transform: translate(-50%, 8px); opacity: 0; pointer-events: none;
+    background: rgba(30, 28, 24, .92); color: #fff; padding: 9px 18px; border-radius: 99px; font-size: 14px;
+    transition: opacity .2s, transform .2s; max-width: calc(100% - 32px); text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 359px) {
+    .rows { padding-left: 0; }
+    .profile { gap: 12px; }
+    .avatar { width: 64px; height: 64px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="hero-top">
+      <div>
+        <p class="eyebrow">双休日劳动任务</p>
+        <h1><span id="gradeTitle">二年级</span>劳动打卡</h1>
+      </div>
+      <button class="ghost" id="editBtn" type="button">编辑任务</button>
+    </div>
+    <div class="profile">
+      <button class="avatar" id="avatarBtn" type="button" aria-label="设置头像">
+        <span class="face" id="avatarFace"></span>
+        <span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.3l1.2-1.8a1.5 1.5 0 0 1 1.25-.7h3.5a1.5 1.5 0 0 1 1.25.7L16.2 6h1.3A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12.5" r="3.3" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>
+      </button>
+      <div class="group">
+        <label><span>姓名</span><input id="name" placeholder="孩子名字" maxlength="12" autocomplete="off"></label>
+        <label><span>日期</span><input id="date" maxlength="20" autocomplete="off"></label>
+      </div>
+    </div>
+    <div class="kids" id="kids" hidden></div>
+    <div class="progress">
+      <div class="bar"><i id="barFill"></i></div>
+      <span class="progress-text" id="progressText"></span>
+    </div>
+  </header>
+
+  <main class="tasks" id="tasks"></main>
+
+  <div class="tail">
+    <button class="link" id="resetBtn" type="button">清空，重新开始</button>
+    <button class="link" id="delKidBtn" type="button" hidden></button>
+  </div>
+</div>
+
+<nav class="actions">
+  <div class="actions-inner">
+    <button class="btn" id="copyBtn" type="button">复制文字版</button>
+    <button class="btn primary" id="imgBtn" type="button">生成打卡图片</button>
+  </div>
+</nav>
+
+<div class="modal" id="imgModal" role="dialog" aria-modal="true" aria-labelledby="imgTitle">
+  <div class="sheet">
+    <div class="sheet-head"><h3 id="imgTitle">打卡图片</h3><button class="x" type="button" data-close aria-label="关闭">×</button></div>
+    <div class="sheet-body">
+      <p class="hint">手机上长按图片，可保存到相册或直接转发到班级群</p>
+      <img class="preview" id="preview" alt="打卡图片预览">
+    </div>
+    <div class="sheet-foot">
+      <button class="btn" id="shareBtn" type="button" hidden>分享</button>
+      <a class="btn primary" id="dlBtn" download="劳动打卡.jpg">保存图片</a>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="editModal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+  <div class="sheet">
+    <div class="sheet-head"><h3 id="editTitle">编辑任务清单</h3><button class="x" type="button" data-close aria-label="关闭">×</button></div>
+    <div class="sheet-body">
+      <label class="field"><span>年级</span><input id="gradeInput" maxlength="10" autocomplete="off"></label>
+      <label class="field"><span>任务：每行一项，格式「项目｜达成要求」</span><textarea id="tasksInput" rows="9" spellcheck="false"></textarea></label>
+      <p class="hint left">换年级或下周换任务时，把老师发的内容改到这里。项目名称没变的，已填的勾选、星星和照片会保留。</p>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn" id="defaultBtn" type="button">恢复默认</button>
+      <button class="btn primary" id="saveEditBtn" type="button">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="avatarModal" role="dialog" aria-modal="true" aria-labelledby="avatarTitle">
+  <div class="sheet">
+    <div class="sheet-head"><h3 id="avatarTitle">选择头像</h3><button class="x" type="button" data-close aria-label="关闭">×</button></div>
+    <div class="sheet-body">
+      <div class="av-grid" id="avGrid"></div>
+      <label class="btn av-photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.3l1.2-1.8a1.5 1.5 0 0 1 1.25-.7h3.5a1.5 1.5 0 0 1 1.25.7L16.2 6h1.3A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12.5" r="3.3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>拍照 / 从相册选<input type="file" accept="image/*" id="avatarFile"></label>
+      <button class="link" id="avatarClear" type="button">不用头像，显示名字</button>
+    </div>
+  </div>
+</div>
+
+<div class="viewer" id="viewer"><img alt="照片大图"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const KEY = 'labor-checkin-v2';
+  const OLD_KEY = 'labor-checkin-v1';
+  const DEFAULT_GRADE = '二年级';
+  const DEFAULT_TASKS = [
+    { t: '叠自己的衣服、裤子、袜子', r: '叠放平整，分类摆放' },
+    { t: '摆放碗筷，饭后擦桌子', r: '摆放有序，桌面洁净' },
+    { t: '整理自己的床铺、枕头', r: '床单平整，枕头归位' },
+    { t: '择青菜（韭菜、小白菜等）', r: '去黄叶、洗净泥沙' },
+    { t: '清扫自己座位、家门口地面（小扫帚）', r: '地面无明显垃圾' },
+    { t: '把晒干的小件衣物收好叠放', r: '及时收取，叠放整齐' },
+  ];
+  const CHIPS = ['真能干', '很认真', '有进步', '继续加油'];
+
+  const ICON = {
+    check: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.75 5.6 6.15.9-4.45 4.33 1.05 6.12L12 16.87l-5.5 2.9 1.05-6.13L3.1 9.3l6.15-.9z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>',
+    camera: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.3l1.2-1.8a1.5 1.5 0 0 1 1.25-.7h3.5a1.5 1.5 0 0 1 1.25.7L16.2 6h1.3A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12.5" r="3.3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+  };
+
+  const $ = (s, el = document) => el.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  /* ---------- 存储：文字进 localStorage，照片进 IndexedDB ---------- */
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+  };
+
+  let warnedPhotoStore = false;
+  const idb = (() => {
+    let p = null;
+    const open = () => p || (p = new Promise((res, rej) => {
+      try {
+        const r = indexedDB.open('labor-checkin', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('photos');
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      } catch (e) { rej(e); }
+    }));
+    const run = (mode, fn) => open().then(db => new Promise((res, rej) => {
+      const tx = db.transaction('photos', mode);
+      const req = fn(tx.objectStore('photos'));
+      tx.oncomplete = () => res(req ? req.result : undefined);
+      tx.onerror = tx.onabort = () => rej(tx.error);
+    }));
+    return {
+      get: id => run('readonly', s => s.get(id)).catch(() => undefined),
+      put: (id, v) => run('readwrite', s => s.put(v, id)).catch(() => {
+        if (!warnedPhotoStore) { warnedPhotoStore = true; toast('照片暂时保存不了，刷新页面前记得先生成图片'); }
+      }),
+      del: id => run('readwrite', s => s.delete(id)).catch(() => {}),
+      clear: () => run('readwrite', s => s.clear()).catch(() => {}),
+    };
+  })();
+  const photoCache = new Map();
+
+  /* ---------- 状态 ---------- */
+  function blankTask(t) { return { t: t.t, r: t.r || '', status: '', stars: 0, comment: '', photos: [] }; }
+
+  function weekendLabel(d = new Date()) {
+    const sat = new Date(d);
+    const day = d.getDay();
+    sat.setDate(d.getDate() + (day === 0 ? -1 : 6 - day));
+    const sun = new Date(sat);
+    sun.setDate(sat.getDate() + 1);
+    const md = x => `${x.getMonth() + 1}月${x.getDate()}日`;
+    return sat.getMonth() === sun.getMonth() ? `${md(sat)}–${sun.getDate()}日` : `${md(sat)}–${md(sun)}`;
+  }
+
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  function newProfile(base) {
+    return {
+      id: uid(), name: '', avatar: null,
+      grade: (base && base.grade) || DEFAULT_GRADE,
+      date: weekendLabel(),
+      tasks: ((base && base.tasks) || DEFAULT_TASKS).map(blankTask),
+    };
+  }
+  function normalize(p) {
+    if (!p || typeof p !== 'object') return null;
+    if (!Array.isArray(p.tasks) || !p.tasks.length) p.tasks = DEFAULT_TASKS.map(blankTask);
+    p.tasks.forEach(t => { if (!Array.isArray(t.photos)) t.photos = []; t.stars = +t.stars || 0; });
+    p.id = p.id || uid();
+    p.name = String(p.name || '').trim();
+    p.grade = p.grade || DEFAULT_GRADE;
+    p.avatar = p.avatar || null;
+    if (typeof p.date !== 'string') p.date = weekendLabel();
+    return p;
+  }
+
+  // 每个孩子（按名字）一份记录，全部存在本机：{ currentId, profiles: [...] }
+  // 下次打开自动回到上次的那个孩子
+  let root = store.get(KEY);
+  if (!root || !Array.isArray(root.profiles)) {
+    const old = normalize(store.get(OLD_KEY)); // 兼容上一版只存一份的数据
+    root = { currentId: null, profiles: old ? [old] : [] };
+  }
+  root.profiles = root.profiles.map(normalize).filter(Boolean);
+  if (!root.profiles.length) root.profiles.push(newProfile());
+  let state = root.profiles.find(p => p.id === root.currentId) || root.profiles[0];
+  root.currentId = state.id;
+
+  let warnedSave = false;
+  const save = () => {
+    if (!store.set(KEY, root) && !warnedSave) {
+      warnedSave = true;
+      toast('本机存储空间不够了，可以删掉不用的记录');
+    }
+  };
+  const countDone = () => state.tasks.filter(t => t.status === 'done').length;
+  const countStars = () => state.tasks.reduce((s, t) => s + (t.stars || 0), 0);
+
+  /* ---------- 渲染 ---------- */
+  const tasksEl = $('#tasks');
+
+  function cardHTML(t, i) {
+    return `<article class="task" data-i="${i}">
+      <div class="task-head">
+        <span class="num">${i + 1}</span>
+        <div><h2>${esc(t.t)}</h2>${t.r ? `<p class="req">要求：${esc(t.r)}</p>` : ''}</div>
+      </div>
+      <div class="rows">
+        <div class="row"><span class="label">完成情况</span>
+          <div class="seg" role="group" aria-label="完成情况">
+            <button type="button" data-v="done" aria-pressed="false">${ICON.check}完成</button>
+            <button type="button" data-v="try" aria-pressed="false">需努力</button>
+          </div>
+        </div>
+        <div class="row"><span class="label">星级自评</span>
+          <div class="stars" role="group" aria-label="星级自评">
+            ${[1, 2, 3].map(n => `<button type="button" class="star" data-n="${n}" aria-label="${n} 颗星" aria-pressed="false">${ICON.star}</button>`).join('')}
+          </div>
+        </div>
+        <div class="row top"><span class="label">师/长评价</span>
+          <div class="grow">
+            <div class="chips">${CHIPS.map(c => `<button type="button" class="chip" data-c="${c}" aria-pressed="false">${c}</button>`).join('')}</div>
+            <input class="comment" placeholder="也可以自己写一句" maxlength="40" value="${esc(t.comment)}" aria-label="师/长评价">
+          </div>
+        </div>
+        <div class="row top"><span class="label">照片</span><div class="ph-list grow"></div></div>
+      </div>
+    </article>`;
+  }
+
+  /* ---------- 头像 ---------- */
+  const AVATARS = [
+    ['🐼', '#E8EEF2'], ['🐰', '#FBE4EC'], ['🦊', '#FDE8D6'], ['🐯', '#FDF0CF'],
+    ['🐻', '#EFE3D6'], ['🐱', '#FCEFD9'], ['🐶', '#E6EEF9'], ['🐸', '#E2F1E7'],
+    ['🦁', '#FCEBC8'], ['🐨', '#E9EAF0'], ['🐧', '#DFEAF6'], ['🦄', '#F1E6F8'],
+  ];
+  const PERSON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4.2" fill="currentColor"/><path d="M4 20.5c.9-4.2 4.1-6.4 8-6.4s7.1 2.2 8 6.4z" fill="currentColor"/></svg>';
+  // 没设头像时显示名字：两个字以内全显示，再长取后两个字（王小明 → 小明）
+  const initials = name => { const s = Array.from(String(name || '').trim()); return s.length <= 2 ? s.join('') : s.slice(-2).join(''); };
+
+  function renderAvatar(previewName) {
+    const face = $('#avatarFace');
+    const a = state.avatar;
+    const name = previewName === undefined ? state.name : previewName;
+    face.style.background = '';
+    if (a && a.kind === 'photo') face.innerHTML = `<img src="${a.src}" alt="">`;
+    else if (a && a.kind === 'emoji') { face.style.background = a.bg; face.innerHTML = `<span class="emoji">${a.emoji}</span>`; }
+    else if (name) face.innerHTML = `<span class="initials">${esc(initials(name))}</span>`;
+    else face.innerHTML = PERSON;
+  }
+
+  function miniAvatar(p) {
+    const a = p.avatar;
+    if (a && a.kind === 'photo') return `<i class="mini"><img src="${a.src}" alt=""></i>`;
+    if (a && a.kind === 'emoji') return `<i class="mini" style="background:${a.bg}">${a.emoji}</i>`;
+    return `<i class="mini">${esc(Array.from(p.name || '?').pop())}</i>`;
+  }
+
+  function renderSwitcher() {
+    const el = $('#kids');
+    if (!root.profiles.some(p => p.name)) { el.hidden = true; el.innerHTML = ''; return; }
+    el.hidden = false;
+    el.innerHTML = root.profiles.filter(p => p.name || p === state).map(p =>
+      `<button type="button" class="kid" data-id="${p.id}" aria-pressed="${p === state}">${miniAvatar(p)}<span>${esc(p.name || '新同学')}</span></button>`
+    ).join('') + '<button type="button" class="kid add">＋ 添加孩子</button>';
+  }
+
+  function render() {
+    $('#gradeTitle').textContent = state.grade;
+    $('#name').value = state.name || '';
+    $('#date').value = state.date || '';
+    renderAvatar();
+    renderSwitcher();
+    $('#delKidBtn').hidden = !state.name;
+    $('#delKidBtn').textContent = state.name ? `删除「${state.name}」的记录` : '';
+    tasksEl.innerHTML = state.tasks.map(cardHTML).join('');
+    state.tasks.forEach((_, i) => { refreshCard(i); renderPhotos(i); });
+    updateProgress();
+  }
+
+  function refreshCard(i, pop) {
+    const card = tasksEl.children[i];
+    const t = state.tasks[i];
+    if (!card) return;
+    card.classList.toggle('is-done', t.status === 'done');
+    card.classList.toggle('is-try', t.status === 'try');
+    card.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', String(t.status === b.dataset.v)));
+    card.querySelectorAll('.star').forEach(b => {
+      const n = +b.dataset.n;
+      const on = n <= t.stars;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+      if (pop && on && n === pop) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+    });
+    card.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', String(t.comment === b.dataset.c)));
+    updateProgress();
+  }
+
+  function renderPhotos(i) {
+    const box = tasksEl.children[i] && tasksEl.children[i].querySelector('.ph-list');
+    if (!box) return;
+    const ids = state.tasks[i].photos.filter(id => photoCache.has(id));
+    box.innerHTML = ids.map(id =>
+      `<div class="ph"><img src="${photoCache.get(id)}" alt="第${i + 1}项的照片" data-id="${id}"><button type="button" class="ph-del" data-id="${id}" aria-label="删除这张照片">×</button></div>`
+    ).join('') +
+      `<label class="add-ph">${ICON.camera}<span>${ids.length ? '再加一张' : '拍照/选图'}</span><input type="file" accept="image/*" multiple></label>`;
+  }
+
+  function updateProgress() {
+    const n = state.tasks.length;
+    const done = countDone();
+    $('#barFill').style.width = n ? `${(done / n) * 100}%` : '0';
+    const all = n > 0 && done === n;
+    document.body.classList.toggle('all-done', all);
+    $('#progressText').innerHTML = all
+      ? `全部完成！<span class="g">★</span> ${countStars()}`
+      : `已完成 <b>${done}</b>/${n} · <span class="g">★</span> <b>${countStars()}</b>`;
+  }
+
+  /* ---------- 照片 ---------- */
+  function loadSrc(src) {
+    return new Promise(res => {
+      if (!src) return res(null);
+      const im = new Image();
+      im.onload = () => res(im);
+      im.onerror = () => res(null);
+      im.src = src;
+    });
+  }
+
+  async function compress(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await loadSrc(url);
+      if (!img) throw new Error('bad image');
+      const max = 1280;
+      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k);
+      c.height = Math.round(img.naturalHeight * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      return c.toDataURL('image/jpeg', 0.82);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  async function addPhotos(i, files) {
+    const t = state.tasks[i];
+    let added = 0;
+    for (const f of files) {
+      try {
+        const data = await compress(f);
+        const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+        photoCache.set(id, data);
+        t.photos.push(id);
+        idb.put(id, data);
+        added++;
+        renderPhotos(i);
+      } catch (e) {
+        toast('有张照片读不出来，换一张试试');
+      }
+    }
+    if (added && !t.status) { t.status = 'done'; toast('已加照片，顺手标记为「完成」'); }
+    save();
+    refreshCard(i);
+  }
+
+  function removePhoto(i, id) {
+    if (!confirm('删除这张照片？')) return;
+    const t = state.tasks[i];
+    t.photos = t.photos.filter(x => x !== id);
+    photoCache.delete(id);
+    idb.del(id);
+    save();
+    renderPhotos(i);
+  }
+
+  async function hydratePhotos() {
+    const ids = state.tasks.flatMap(t => t.photos);
+    await Promise.all(ids.map(async id => { const d = await idb.get(id); if (d) photoCache.set(id, d); }));
+    state.tasks.forEach(t => { t.photos = t.photos.filter(id => photoCache.has(id)); });
+    save();
+    state.tasks.forEach((_, i) => renderPhotos(i));
+  }
+
+  /* ---------- 交互 ---------- */
+  tasksEl.addEventListener('click', e => {
+    const card = e.target.closest('.task');
+    if (!card) return;
+    const i = +card.dataset.i;
+    const t = state.tasks[i];
+
+    const seg = e.target.closest('.seg button');
+    if (seg) { t.status = t.status === seg.dataset.v ? '' : seg.dataset.v; save(); refreshCard(i); return; }
+
+    const star = e.target.closest('.star');
+    if (star) { const n = +star.dataset.n; t.stars = t.stars === n ? n - 1 : n; save(); refreshCard(i, n); return; }
+
+    const chip = e.target.closest('.chip');
+    if (chip) {
+      t.comment = t.comment === chip.dataset.c ? '' : chip.dataset.c;
+      card.querySelector('.comment').value = t.comment;
+      save(); refreshCard(i); return;
+    }
+
+    const del = e.target.closest('.ph-del');
+    if (del) { removePhoto(i, del.dataset.id); return; }
+
+    const img = e.target.closest('.ph img');
+    if (img) { const v = $('#viewer'); v.querySelector('img').src = img.src; v.classList.add('open'); }
+  });
+
+  tasksEl.addEventListener('input', e => {
+    if (!e.target.classList.contains('comment')) return;
+    const i = +e.target.closest('.task').dataset.i;
+    state.tasks[i].comment = e.target.value.trim();
+    save(); refreshCard(i);
+  });
+
+  tasksEl.addEventListener('change', e => {
+    if (e.target.type !== 'file') return;
+    const i = +e.target.closest('.task').dataset.i;
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (files.length) addPhotos(i, files);
+  });
+
+  /* ---------- 按名字切换 / 新建 / 删除孩子的记录 ---------- */
+  const isBlank = p => !p.name && !p.avatar && p.tasks.every(t => !t.status && !t.stars && !t.comment && !t.photos.length);
+  const dropPhotos = p => p.tasks.forEach(t => t.photos.forEach(id => { photoCache.delete(id); idb.del(id); }));
+
+  function switchTo(p) {
+    if (p === state) return;
+    // 没名字也没填任何东西的空记录，切走时直接丢掉
+    if (isBlank(state)) root.profiles = root.profiles.filter(x => x !== state);
+    state = p;
+    root.currentId = p.id;
+    save(); render(); hydratePhotos();
+  }
+
+  // 名字输入完（失焦 / 回车）时：
+  //   已有这个名字的记录 → 切换过去；当前还没名字 → 直接用这个名字保存；
+  //   当前已有名字、填了新名字 → 给新名字建一份新记录，原来的保留
+  function commitName() {
+    const input = $('#name');
+    const v = input.value.trim();
+    if (v === state.name) return;
+    if (!v) { input.value = state.name; renderAvatar(); return; }
+    const other = root.profiles.find(p => p !== state && p.name === v);
+    if (other) { switchTo(other); toast(`已打开「${v}」的记录`); return; }
+    if (!state.name) {
+      state.name = v;
+      save(); render();
+      toast(`已保存，下次打开还是「${v}」`);
+      return;
+    }
+    const prev = state.name;
+    const p = newProfile(state);
+    p.name = v;
+    root.profiles.push(p);
+    switchTo(p);
+    toast(`已新建「${v}」，「${prev}」的记录还在上面`);
+  }
+
+  $('#name').addEventListener('input', e => renderAvatar(e.target.value.trim()));
+  $('#name').addEventListener('change', commitName);
+  $('#name').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) commitName(); });
+  $('#date').addEventListener('input', e => { state.date = e.target.value.trim(); save(); });
+
+  $('#kids').addEventListener('click', e => {
+    const b = e.target.closest('.kid');
+    if (!b) return;
+    if (b.classList.contains('add')) {
+      const p = newProfile(state);
+      root.profiles.push(p);
+      switchTo(p);
+      $('#name').focus();
+      toast('填上名字就会自动保存');
+      return;
+    }
+    const p = root.profiles.find(x => x.id === b.dataset.id);
+    if (p && p !== state) { switchTo(p); toast(`已切换到「${p.name}」`); }
+  });
+
+  $('#delKidBtn').addEventListener('click', () => {
+    if (!state.name || !confirm(`删除「${state.name}」的全部记录（包括照片和头像）？删除后找不回来。`)) return;
+    dropPhotos(state);
+    root.profiles = root.profiles.filter(p => p !== state);
+    let next = root.profiles.find(p => p.name) || root.profiles[0];
+    if (!next) { next = newProfile(state); root.profiles.push(next); }
+    state = next;
+    root.currentId = next.id;
+    save(); render(); hydratePhotos();
+    toast('已删除');
+  });
+
+  /* ---------- 选头像 ---------- */
+  async function squareAvatar(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await loadSrc(url);
+      if (!img) throw new Error('bad image');
+      const w = img.naturalWidth, h = img.naturalHeight, s = Math.min(w, h), N = 360;
+      const c = document.createElement('canvas');
+      c.width = c.height = N;
+      // 竖着拍的照片取偏上的位置，脸一般在上半部分
+      c.getContext('2d').drawImage(img, (w - s) / 2, (h - s) * 0.3, s, s, 0, 0, N, N);
+      return c.toDataURL('image/jpeg', 0.85);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+  function setAvatar(a) { state.avatar = a; save(); renderAvatar(); renderSwitcher(); closeModals(); }
+
+  $('#avatarBtn').addEventListener('click', () => {
+    const a = state.avatar;
+    $('#avGrid').innerHTML = AVATARS.map(([e, bg]) =>
+      `<button type="button" class="av-opt" style="background:${bg}" data-e="${e}" data-bg="${bg}" aria-label="头像 ${e}" aria-pressed="${!!(a && a.kind === 'emoji' && a.emoji === e)}">${e}</button>`
+    ).join('');
+    $('#avatarClear').hidden = !a;
+    openModal('avatarModal');
+  });
+  $('#avGrid').addEventListener('click', e => {
+    const b = e.target.closest('.av-opt');
+    if (b) setAvatar({ kind: 'emoji', emoji: b.dataset.e, bg: b.dataset.bg });
+  });
+  $('#avatarFile').addEventListener('change', async e => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    try { setAvatar({ kind: 'photo', src: await squareAvatar(f) }); } catch (err) { toast('这张照片读不出来，换一张试试'); }
+  });
+  $('#avatarClear').addEventListener('click', () => setAvatar(null));
+  $('#viewer').addEventListener('click', () => $('#viewer').classList.remove('open'));
+
+  /* ---------- 弹层 ---------- */
+  function openModal(id) { $('#' + id).classList.add('open'); document.body.style.overflow = 'hidden'; }
+  function closeModals() { document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open')); document.body.style.overflow = ''; }
+  document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => {
+    if (e.target === m || e.target.closest('[data-close]')) closeModals();
+  }));
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    $('#viewer').classList.remove('open');
+    closeModals();
+  });
+
+  let toastTimer;
+  function toast(msg) {
+    const el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  /* ---------- 编辑任务 ---------- */
+  const tasksToText = list => list.map(t => t.r ? `${t.t}｜${t.r}` : t.t).join('\n');
+  function parseTasks(text) {
+    return text.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+      l = l.replace(/^\d+\s*[.、．:：)）]?\s*/, '');
+      const parts = l.split(/\s*[｜|]\s*/);
+      return { t: parts[0].trim(), r: parts.slice(1).join('，').trim() };
+    }).filter(x => x.t);
+  }
+
+  $('#editBtn').addEventListener('click', () => {
+    $('#gradeInput').value = state.grade;
+    $('#tasksInput').value = tasksToText(state.tasks);
+    openModal('editModal');
+  });
+  $('#defaultBtn').addEventListener('click', () => {
+    $('#gradeInput').value = DEFAULT_GRADE;
+    $('#tasksInput').value = tasksToText(DEFAULT_TASKS);
+  });
+  $('#saveEditBtn').addEventListener('click', () => {
+    const parsed = parseTasks($('#tasksInput').value);
+    if (!parsed.length) { toast('至少要有一项任务'); return; }
+    const pool = state.tasks.slice();
+    const next = parsed.map(p => {
+      const k = pool.findIndex(o => o.t === p.t);
+      if (k < 0) return blankTask(p);
+      const old = pool.splice(k, 1)[0];
+      return Object.assign(old, { t: p.t, r: p.r });
+    });
+    pool.forEach(o => o.photos.forEach(id => { photoCache.delete(id); idb.del(id); }));
+    state.grade = $('#gradeInput').value.trim() || DEFAULT_GRADE;
+    state.tasks = next;
+    save(); render(); closeModals();
+    toast('任务清单已更新');
+  });
+
+  $('#resetBtn').addEventListener('click', () => {
+    const who = state.name ? `「${state.name}」` : '';
+    if (!confirm(`清空${who}这次的勾选、星星、评价和照片？\n名字、头像和任务清单会保留。`)) return;
+    dropPhotos(state);
+    state.tasks = state.tasks.map(blankTask);
+    state.date = weekendLabel();
+    save(); render();
+    toast('已清空');
+  });
+
+  /* ---------- 复制文字版 ---------- */
+  function buildText() {
+    const n = state.tasks.length;
+    const head = `【${state.grade}劳动打卡】` + [state.name, state.date].filter(Boolean).join(' ');
+    const lines = [head];
+    state.tasks.forEach((t, i) => {
+      const st = t.status === 'done' ? '☑完成 ☐需努力' : t.status === 'try' ? '☐完成 ☑需努力' : '☐完成 ☐需努力';
+      const stars = '★'.repeat(t.stars) + '☆'.repeat(Math.max(0, 3 - t.stars));
+      lines.push(`${i + 1} ${t.t}${t.r ? ' ' + t.r : ''} ${st} ${stars}`);
+      if (t.comment) lines.push(`　师/长评价：${t.comment}`);
+    });
+    lines.push(`共完成 ${countDone()}/${n} 项，自评 ${countStars()} 颗星`);
+    return lines.join('\n');
+  }
+
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* 走降级 */ }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    ta.remove();
+    return ok;
+  }
+
+  $('#copyBtn').addEventListener('click', async () => {
+    toast(await copyText(buildText()) ? '已复制，去群里粘贴吧' : '复制失败，请换个浏览器试试');
+  });
+
+  /* ---------- 生成打卡图片（纯 canvas，不依赖外部库） ---------- */
+  const C = {
+    bg: '#F6F2E9', card: '#FFFFFF', ink: '#25231F', muted: '#7A746B', line: '#E6DFD1',
+    green: '#2E8B57', greenInk: '#24704A', greenSoft: '#E2F1E7', greenLine: '#9CCDB0',
+    amber: '#D27A2C', gold: '#F2B31B', goldInk: '#B57F06', starOff: '#DDD6C9', boxOff: '#C9C1B2',
+  };
+  const FONT = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif';
+  const font = (size, weight = 400) => `${weight} ${size}px ${FONT}`;
+  const IMG_W = 750;
+  const IMG_P = 28;
+  const NO_LINE_START = '，。、；：！？）》」』”’…,.;:!?)';
+
+  function wrapLines(ctx, text, maxW) {
+    const out = [];
+    let line = '';
+    for (const ch of String(text)) {
+      if (line && ctx.measureText(line + ch).width > maxW && !NO_LINE_START.includes(ch)) { out.push(line); line = ch; }
+      else line += ch;
+    }
+    if (line) out.push(line);
+    return out;
+  }
+  function rr(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function circ(ctx, x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); }
+  function starPath(ctx, cx, cy, R) {
+    const r = R * 0.48;
+    ctx.beginPath();
+    for (let k = 0; k < 10; k++) {
+      const rad = k % 2 ? r : R;
+      const a = -Math.PI / 2 + (k * Math.PI) / 5;
+      ctx.lineTo(cx + rad * Math.cos(a), cy + rad * Math.sin(a));
+    }
+    ctx.closePath();
+  }
+  function cover(ctx, im, x, y, w, h, r) {
+    ctx.save();
+    rr(ctx, x, y, w, h, r);
+    ctx.clip();
+    const s = Math.max(w / im.naturalWidth, h / im.naturalHeight);
+    const sw = w / s, sh = h / s;
+    ctx.drawImage(im, (im.naturalWidth - sw) / 2, (im.naturalHeight - sh) / 2, sw, sh, x, y, w, h);
+    ctx.restore();
+  }
+  function checkItem(ctx, x, y, label, on, color) {
+    const s = 26, by = y + 7;
+    rr(ctx, x, by, s, s, 6);
+    if (on) {
+      ctx.fillStyle = color; ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(x + 6.5, by + 13.5); ctx.lineTo(x + 11, by + 18); ctx.lineTo(x + 19.5, by + 8.5); ctx.stroke();
+    } else {
+      ctx.strokeStyle = C.boxOff; ctx.lineWidth = 2; ctx.stroke();
+    }
+    ctx.font = font(26, on ? 700 : 400);
+    ctx.fillStyle = on ? color : C.muted;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, x + s + 10, y + 21);
+    ctx.textBaseline = 'top';
+    return x + s + 10 + ctx.measureText(label).width;
+  }
+
+  const AVATAR_KEY = '__avatar';
+  const EMOJI_FONT = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+
+  function fit(ctx, text, maxW) {
+    if (ctx.measureText(text).width <= maxW) return text;
+    const cs = Array.from(text);
+    while (cs.length && ctx.measureText(cs.join('') + '…').width > maxW) cs.pop();
+    return cs.join('') + '…';
+  }
+
+  function drawAvatar(ctx, cx, cy, r, img) {
+    const a = state.avatar;
+    if (a && a.kind === 'photo' && img) { cover(ctx, img, cx - r, cy - r, 2 * r, 2 * r, r); return; }
+    ctx.save();
+    circ(ctx, cx, cy, r); ctx.clip();
+    ctx.fillStyle = a && a.kind === 'emoji' ? a.bg : C.greenSoft;
+    ctx.fillRect(cx - r, cy - r, 2 * r, 2 * r);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    if (a && a.kind === 'emoji') {
+      ctx.font = `${Math.round(r * 1.15)}px ${EMOJI_FONT}`;
+      ctx.fillText(a.emoji, cx, cy + r * 0.06);
+    } else if (state.name) {
+      const t = initials(state.name);
+      ctx.fillStyle = C.greenInk;
+      ctx.font = font(Math.round(t.length > 1 ? r * 0.62 : r * 0.82), 700);
+      ctx.fillText(t, cx, cy + 2);
+    } else {
+      ctx.fillStyle = C.greenLine;
+      circ(ctx, cx, cy - r * 0.2, r * 0.36); ctx.fill();
+      circ(ctx, cx, cy + r * 0.95, r * 0.72); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // 画一张任务卡片的内容；draw=false 时只量高度
+  function paintCard(ctx, t, i, y0, imgs, draw) {
+    const pad = 26, ix = IMG_P + pad, iw = IMG_W - 2 * IMG_P - 2 * pad, off = 60, tx = ix + off, tw = iw - off;
+    const done = t.status === 'done';
+    let y = y0 + pad;
+
+    if (draw) {
+      ctx.fillStyle = done ? C.green : C.greenSoft;
+      circ(ctx, ix + 21, y + 21, 21); ctx.fill();
+      ctx.fillStyle = done ? '#fff' : C.greenInk;
+      ctx.font = font(22, 700); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(i + 1), ix + 21, y + 22);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    }
+
+    ctx.font = font(30, 700);
+    const tl = wrapLines(ctx, t.t, tw);
+    if (draw) { ctx.fillStyle = C.ink; tl.forEach((s, k) => ctx.fillText(s, tx, y + 5 + k * 42)); }
+    y += tl.length * 42;
+
+    if (t.r) {
+      ctx.font = font(24);
+      const rl = wrapLines(ctx, '要求：' + t.r, tw);
+      if (draw) { ctx.fillStyle = C.muted; rl.forEach((s, k) => ctx.fillText(s, tx, y + 8 + k * 36)); }
+      y += 4 + rl.length * 36;
+    }
+
+    y += 16;
+    if (draw) {
+      ctx.strokeStyle = C.line; ctx.lineWidth = 1.5; ctx.setLineDash([5, 6]);
+      ctx.beginPath(); ctx.moveTo(tx, y); ctx.lineTo(ix + iw, y); ctx.stroke(); ctx.setLineDash([]);
+    }
+    y += 16;
+
+    if (draw) {
+      const cx = checkItem(ctx, tx, y, '完成', done, C.green);
+      checkItem(ctx, cx + 30, y, '需努力', t.status === 'try', C.amber);
+      for (let k = 0; k < 3; k++) {
+        ctx.fillStyle = k < t.stars ? C.gold : C.starOff;
+        starPath(ctx, ix + iw - 18 - (2 - k) * 42, y + 20, 18); ctx.fill();
+      }
+    }
+    y += 40;
+
+    if (t.comment) {
+      y += 14;
+      ctx.font = font(24);
+      const cl = wrapLines(ctx, '师/长评价：' + t.comment, tw - 32);
+      const bw = Math.min(tw, Math.max(...cl.map(s => ctx.measureText(s).width)) + 32);
+      const bh = cl.length * 36 + 20;
+      if (draw) {
+        ctx.fillStyle = C.greenSoft; rr(ctx, tx, y, bw, bh, 14); ctx.fill();
+        ctx.fillStyle = C.greenInk; cl.forEach((s, k) => ctx.fillText(s, tx + 16, y + 16 + k * 36));
+      }
+      y += bh;
+    }
+
+    const ph = t.photos.map(id => imgs.get(id)).filter(Boolean);
+    if (ph.length) {
+      y += 18;
+      const gap = 10;
+      if (ph.length === 1) {
+        const im = ph[0];
+        const h = Math.round(Math.min((iw * im.naturalHeight) / im.naturalWidth, 520));
+        if (draw) cover(ctx, im, ix, y, iw, h, 14);
+        y += h;
+      } else {
+        const cols = ph.length === 2 || ph.length === 4 ? 2 : 3;
+        const cw = (iw - gap * (cols - 1)) / cols;
+        const ch = cols === 2 ? cw * 0.8 : cw;
+        const rows = Math.ceil(ph.length / cols);
+        if (draw) ph.forEach((im, k) => cover(ctx, im, ix + (k % cols) * (cw + gap), y + Math.floor(k / cols) * (ch + gap), cw, ch, 12));
+        y += rows * ch + (rows - 1) * gap;
+      }
+    }
+
+    y += pad;
+    return y - y0;
+  }
+
+  function paint(ctx, imgs, draw) {
+    const W = IMG_W, P = IMG_P;
+    const n = state.tasks.length, done = countDone(), stars = countStars();
+    const photoN = state.tasks.reduce((s, t) => s + t.photos.filter(id => imgs.has(id)).length, 0);
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'left';
+
+    const bandH = 250;
+    if (draw) {
+      ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, ctx.canvas.height);
+      ctx.fillStyle = C.green; ctx.fillRect(0, 0, W, bandH);
+      ctx.fillStyle = 'rgba(255,255,255,.08)';
+      circ(ctx, W - 70, 40, 130); ctx.fill();
+      circ(ctx, W - 230, bandH - 6, 56); ctx.fill();
+      // 头像 + 名字
+      const r = 58, ax = P + 6 + r, ay = 106;
+      ctx.fillStyle = 'rgba(255,255,255,.95)';
+      circ(ctx, ax, ay, r + 5); ctx.fill();
+      drawAvatar(ctx, ax, ay, r, imgs.get(AVATAR_KEY));
+      const tx = ax + r + 28, maxW = W - tx - P;
+      if (state.name) {
+        ctx.fillStyle = '#fff'; ctx.font = font(46, 700);
+        ctx.fillText(fit(ctx, state.name, maxW), tx, 60);
+        ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.font = font(24);
+        ctx.fillText(fit(ctx, [`${state.grade}劳动打卡`, state.date].filter(Boolean).join(' · '), maxW), tx, 124);
+      } else {
+        ctx.fillStyle = 'rgba(255,255,255,.78)'; ctx.font = font(22, 600);
+        ctx.fillText('双休日劳动任务', tx, 48);
+        ctx.fillStyle = '#fff'; ctx.font = font(44, 700);
+        ctx.fillText(fit(ctx, `${state.grade}劳动打卡`, maxW), tx, 80);
+        if (state.date) { ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.font = font(24); ctx.fillText(state.date, tx, 136); }
+      }
+    }
+
+    const sy = 196, sh = 108;
+    if (draw) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(40,60,40,.14)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 6;
+      ctx.fillStyle = C.card; rr(ctx, P, sy, W - 2 * P, sh, 20); ctx.fill();
+      ctx.restore();
+      const cols = [[`${done}/${n}`, '完成项目', C.green], [`${stars}`, '自评星星', C.goldInk], [`${photoN}`, '劳动照片', C.ink]];
+      const cw = (W - 2 * P) / 3;
+      cols.forEach(([v, l, col], k) => {
+        const cx = P + cw * k + cw / 2;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = col; ctx.font = font(40, 700); ctx.fillText(v, cx, sy + 18);
+        ctx.fillStyle = C.muted; ctx.font = font(21); ctx.fillText(l, cx, sy + 70);
+        if (k) { ctx.fillStyle = C.line; ctx.fillRect(P + cw * k, sy + 26, 1.5, sh - 52); }
+      });
+      ctx.textAlign = 'left';
+    }
+
+    let y = sy + sh + 24;
+    state.tasks.forEach((t, i) => {
+      const h = paintCard(ctx, t, i, y, imgs, false);
+      if (draw) {
+        ctx.save();
+        ctx.shadowColor = 'rgba(60,50,30,.07)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 2;
+        ctx.fillStyle = C.card; rr(ctx, P, y, W - 2 * P, h, 20); ctx.fill();
+        ctx.restore();
+        if (t.status === 'done') { ctx.strokeStyle = C.greenLine; ctx.lineWidth = 2; rr(ctx, P + 1, y + 1, W - 2 * P - 2, h - 2, 19); ctx.stroke(); }
+        paintCard(ctx, t, i, y, imgs, true);
+      }
+      y += h + 16;
+    });
+
+    y += 14;
+    if (draw) {
+      const d = new Date();
+      const pad2 = x => String(x).padStart(2, '0');
+      ctx.fillStyle = C.muted; ctx.font = font(21); ctx.textAlign = 'center';
+      ctx.fillText(`劳动最光荣 · ${d.getMonth() + 1}月${d.getDate()}日 ${pad2(d.getHours())}:${pad2(d.getMinutes())}`, W / 2, y);
+      ctx.textAlign = 'left';
+    }
+    y += 21 + 36;
+    return Math.ceil(y);
+  }
+
+  async function makeImage() {
+    const ids = state.tasks.flatMap(t => t.photos);
+    const imgs = new Map();
+    await Promise.all(ids.map(async id => { const im = await loadSrc(photoCache.get(id)); if (im) imgs.set(id, im); }));
+    if (state.avatar && state.avatar.kind === 'photo') {
+      const im = await loadSrc(state.avatar.src);
+      if (im) imgs.set(AVATAR_KEY, im);
+    }
+    const measure = document.createElement('canvas').getContext('2d');
+    const H = paint(measure, imgs, false);
+    // 控制总像素，避免手机浏览器画布超限
+    const scale = Math.min(2, Math.sqrt(14e6 / (IMG_W * H)));
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(IMG_W * scale);
+    cv.height = Math.round(H * scale);
+    const ctx = cv.getContext('2d');
+    ctx.scale(scale, scale);
+    paint(ctx, imgs, true);
+    return cv;
+  }
+
+  let lastFile = null;
+  $('#imgBtn').addEventListener('click', async () => {
+    const btn = $('#imgBtn');
+    btn.disabled = true;
+    btn.textContent = '生成中…';
+    try {
+      const cv = await makeImage();
+      const url = cv.toDataURL('image/jpeg', 0.9);
+      const fname = `${state.grade}劳动打卡${state.name ? '-' + state.name : ''}.jpg`;
+      $('#preview').src = url;
+      $('#dlBtn').href = url;
+      $('#dlBtn').download = fname;
+      $('#shareBtn').hidden = true;
+      lastFile = null;
+      cv.toBlob(b => {
+        if (!b || typeof File === 'undefined') return;
+        const f = new File([b], fname, { type: 'image/jpeg' });
+        if (navigator.canShare && navigator.canShare({ files: [f] })) { lastFile = f; $('#shareBtn').hidden = false; }
+      }, 'image/jpeg', 0.9);
+      openModal('imgModal');
+      if (!state.name) toast('还没填孩子姓名，可以补上再生成');
+    } catch (e) {
+      toast('图片生成失败，照片太多的话可以删掉几张再试');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '生成打卡图片';
+    }
+  });
+  $('#shareBtn').addEventListener('click', async () => {
+    if (!lastFile) return;
+    try { await navigator.share({ files: [lastFile], title: '劳动打卡' }); } catch (e) { /* 用户取消 */ }
+  });
+
+  render();
+  hydratePhotos();
+})();
+</script>
+</body>
+</html>
